@@ -1,8 +1,8 @@
 
-const int LED = 16; // 16 on pico
+const int LED = 14; // 16 on pico
 
-const int TIP_LED = 14;
-const int RING_LED = 15;
+const int TIP_LED = 6;
+const int RING_LED = 7;
 
 const int TIP = 2; //arduino port where the tip of the stereo jack plug is connected
 const int RING = 3; //arduino port where the middle part of the stereo jack plug is connected
