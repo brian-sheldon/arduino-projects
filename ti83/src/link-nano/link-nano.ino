@@ -1,11 +1,11 @@
 
 const int LED = 14; // 16 on pico
 
-const int TIP_LED = 6;
-const int RING_LED = 7;
+const int TIP_LED = 2;
+const int RING_LED = 3;
 
-const int TIP = 2; //arduino port where the tip of the stereo jack plug is connected
-const int RING = 3; //arduino port where the middle part of the stereo jack plug is connected
+const int TIP = 4; //arduino port where the tip of the stereo jack plug is connected
+const int RING = 7; //arduino port where the middle part of the stereo jack plug is connected
 
 const unsigned long TXTIMEOUT = 50; //ms
 const unsigned long RXTIMEOUT = 5; //ms
@@ -154,8 +154,11 @@ void setup() {
   delay( 2000 );
   pinMode( LED, OUTPUT );
   digitalWrite( LED, 1 );
+  Serial.println( "LED on ..." );
   delay( 2000 );
   digitalWrite( LED, 0 );
+  Serial.println( "LED off ..." );
+  delay( 2000 );
 
   pinMode( TIP_LED, OUTPUT );
   pinMode( RING_LED, OUTPUT );
@@ -208,7 +211,7 @@ void loop() {
     activeLast = millis();
     digitalWrite( LED, 1 );
     Serial.write( byteFromCalc );
-    //Serial.print( String( byteFromCalc ) + " " );
+    //Serial.print( String( byteFromCalc, HEX ) + " " );
   }
 
 }
