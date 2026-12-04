@@ -1,11 +1,15 @@
 
+#include <SoftwareSerial.h>
+
+SoftwareSerial Serial2( 10, 11 );
+
 const int LED = 14; // 16 on pico
 
-const int TIP_LED = 2;
-const int RING_LED = 3;
+const int TIP_LED = 16;
+const int RING_LED = 15;
 
-const int TIP = 4; //arduino port where the tip of the stereo jack plug is connected
-const int RING = 7; //arduino port where the middle part of the stereo jack plug is connected
+const int TIP = 2; //arduino port where the tip of the stereo jack plug is connected
+const int RING = 3; //arduino port where the middle part of the stereo jack plug is connected
 
 const unsigned long TXTIMEOUT = 50; //ms
 const unsigned long RXTIMEOUT = 5; //ms
@@ -26,8 +30,8 @@ void sendByte(uint8_t byte) {
     //poll both lines until they are both high, which means we're ready to send a bit
     currentTime = millis();
     while ( digitalRead(TIP) == LOW || digitalRead(RING) == LOW ) {
-      digitalWrite( TIP_LED, digitalRead( TIP ) );
-      digitalWrite( RING_LED, digitalRead( RING ) );
+      //digitalWrite( TIP_LED, digitalRead( TIP ) );
+      //digitalWrite( RING_LED, digitalRead( RING ) );
       if (millis() - currentTime > TXTIMEOUT) {
         return;
       }
@@ -52,7 +56,7 @@ void sendByte(uint8_t byte) {
     //send a bit by pulling appropriate line low
     pinMode(ourLine, OUTPUT);
     digitalWrite( ourLine, LOW );
-    digitalWrite( ourLed, LOW );
+    //digitalWrite( ourLed, LOW );
 
     //wait for opposite line to become low
     currentTime = millis();
@@ -62,7 +66,7 @@ void sendByte(uint8_t byte) {
         return;
       }
     }
-    digitalWrite( oppositeLed, LOW );
+    //digitalWrite( oppositeLed, LOW );
 
     //release our line
     pinMode(ourLine, INPUT_PULLUP);
@@ -74,8 +78,12 @@ void sendByte(uint8_t byte) {
         return;
       }
     }
-    digitalWrite( oppositeLed, HIGH );
+    //digitalWrite( oppositeLed, HIGH );
   }
+}
+
+void hex() {
+  
 }
 
 bool getByte(uint8_t& byte) {
@@ -151,14 +159,19 @@ void setup() {
   //Serial.setFIFOSize( 256 );
   Serial.begin( 9600 );
 
-  delay( 2000 );
+  Serial2.begin( 9600 );
+  Serial2.println( "Software Serial started ..." );
+  
+  digitalWrite( LED_BUILTIN, LOW );
+  //digitalWrite( LED_PWR, LOW );
+  //delay( 2000 );
   pinMode( LED, OUTPUT );
   digitalWrite( LED, 1 );
-  Serial.println( "LED on ..." );
-  delay( 2000 );
-  digitalWrite( LED, 0 );
-  Serial.println( "LED off ..." );
-  delay( 2000 );
+  //Serial.println( "LED on ..." );
+  //delay( 2000 );
+  //digitalWrite( LED, 0 );
+  //Serial.println( "LED off ..." );
+  //delay( 2000 );
 
   pinMode( TIP_LED, OUTPUT );
   pinMode( RING_LED, OUTPUT );
@@ -179,7 +192,9 @@ unsigned long activeLast = 0;
 int serialBufferIndex = 0;
 const int serialBufferSize = 256;
 int serialBuffer[ serialBufferSize ];
-
+bool active = false;
+bool rcving = false;
+bool snding = false;
 void loop() {
   
   if ( millis() - activeLast > 20 ) {
@@ -187,15 +202,24 @@ void loop() {
   }
 
   //forward incoming data from PC to the calculator
+  int val;
+  bool rcvSerialData = false;
   while ( Serial.available() > 0 ) {
     activeLast = millis();
     digitalWrite( LED, 1 );
-    sendByte( Serial.read() );
-    /*
-    if ( serialBufferIndex < serialBufferSize - 1 ) {
-      serialBuffer[ serialBufferIndex++ ] = Serial.read();
+    val = Serial.read();
+    sendByte( val );
+    if ( ! active ) {
+      Serial2.print( "PC: " );
     }
-    */
+    Serial2.print( String( val, HEX ) + " " );
+    active = true;
+    rcving = true;
+  }
+  if ( active && rcving ) {
+    Serial2.println();
+    active = false;
+    rcving = false;
   }
 
   /*
@@ -206,12 +230,27 @@ void loop() {
   */
 
   //forward incoming data from calculator to the PC
+  bool sndSerialData = false;
   uint8_t byteFromCalc;
   if ( getByte( byteFromCalc ) ) {
-    activeLast = millis();
     digitalWrite( LED, 1 );
     Serial.write( byteFromCalc );
-    //Serial.print( String( byteFromCalc, HEX ) + " " );
+    //if ( millis() - activeLast > 50 ) {
+    if ( ! active ) {
+      Serial2.print( "TI: " );
+    }
+    Serial2.print( String( byteFromCalc, HEX ) + " " );
+    sndSerialData = true;
+    activeLast = millis();
+    active = true;
+    snding = true;
+  }
+  if ( active && snding ) {
+    if ( millis() - activeLast > 50 ) {
+      Serial2.println();
+      active = false;
+      snding = false;
+    }
   }
 
 }
