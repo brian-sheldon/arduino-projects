@@ -59,8 +59,14 @@ void handleClearLog() {
 
 void ws_setup() {
 
-  WiFi.begin( ssid, passwd );
-  while ( WiFi.status() != WL_CONNECTED ) {
+  //WiFi.begin( ssid, passwd );
+
+  WiFi.mode( WIFI_STA );
+
+  wifiMulti.addAP( ssid1, passwd1 );
+  wifiMulti.addAP( ssid2, passwd2 );
+
+  while ( wifiMulti.run() != WL_CONNECTED ) {
     delay( 500 );
   }
 
@@ -72,5 +78,6 @@ void ws_setup() {
 }
 
 void ws_loop() {
+  wifiMulti.run();
   server.handleClient();
 }

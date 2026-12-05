@@ -1,5 +1,6 @@
 
 #include <WiFi.h>
+#include <WiFiMulti.h>
 #include <WebServer.h>
 
 //
@@ -14,6 +15,7 @@
 
 #include "auth.h"
 
+WiFiMulti wifiMulti;
 WebServer server( 80 );
 
 #include "log.h"
