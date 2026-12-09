@@ -1,40 +1,40 @@
 
-#include <WiFi.h>
-#include <WiFiMulti.h>
-#include <WebServer.h>
+#define WIFI_ON
 
-//
-// The auth credentials are kept in a private file that in not pushed to GitHub
-//
-// A private auth.h needs to be created with the following lines.
-// The ssid and passwd must be entered.
-//
-// const char* ssid = "";
-// const char* passwd = "";
-//
+#ifdef WIFI_ON
 
-#include "auth.h"
+  #include "ws.h"
 
-WiFiMulti wifiMulti;
-WebServer server( 80 );
-
-#include "log.h"
-
-#include "ws.h"
+#endif
 
 const unsigned long TX_TIMEOUT = 50; // ms
 const unsigned long RX_TIMEOUT = 5;
 
-const int TIP = 17;
-const int RING = 16;
+#ifdef ESP32
+  
+  const int TIP = 6;
+  const int RING = 7;
+  
+  const int TIP_LED = 12;
+  const int RING_LED = 11;
+  
+  const int ACTIVE_LED = 13;
+  
+#else
+  
+  const int TIP = 17;
+  const int RING = 16;
+  
+  const int TIP_LED = 19;
+  const int RING_LED = 18;
+  
+  const int ACTIVE_LED = 20;
 
-const int TIP_LED = 19;
-const int RING_LED = 18;
+#endif
 
 #include "snd.h"
 #include "rcv.h"
 
-const int ACTIVE_LED = 20;
 const unsigned long ACTIVE_LED_ON_TIME = 20; // ms
 
 void syncTipRing() {
@@ -42,22 +42,40 @@ void syncTipRing() {
   digitalWrite( RING_LED, digitalRead( RING ) );
 }
 
+volatile int tip_value = LOW;
+volatile int ring_value = LOW;
+
 void handleTipChange() {
+  tip_value = digitalRead( TIP );
   digitalWrite( TIP_LED, digitalRead( TIP ) );
 }
 
 void handleRingChange() {
+  ring_value = digitalRead( RING );
   digitalWrite( RING_LED, digitalRead( RING ) );
 }
 
 void setup() {
+  
+  #ifdef ESP32
+    Serial.setRxBufferSize( 1024 );
+    Serial.setTxBufferSize( 512 );
+  #endif
 
   Serial.begin( 9600 );
   
-  Serial2.begin( 9600 );
-  Serial2.println( "started ..." );
+  delay( 1500 );
+  
+  //Serial.println( "starting ..." );
 
-  ws_setup();
+  //Serial2.begin( 9600 );
+  //Serial2.println( "started ..." );
+  
+  #ifdef WIFI_ON
+    
+    ws_setup();
+
+  #endif
 
   pinMode( ACTIVE_LED, OUTPUT );
   digitalWrite( ACTIVE_LED, HIGH );
@@ -69,10 +87,10 @@ void setup() {
   pinMode( RING_LED, OUTPUT );
   
   syncTipRing();
-
+  
   attachInterrupt( digitalPinToInterrupt( TIP ), handleTipChange, CHANGE );
   attachInterrupt( digitalPinToInterrupt( RING ), handleRingChange, CHANGE );
-
+  
   /* for forwarding serial data from a nano to usb serial
   Serial1.setTX( 16 );
   Serial1.setRX( 17 );
@@ -88,9 +106,22 @@ bool snding = false;
 unsigned long nonActiveStart = 0;
 bool nonActiveTaskDone = false;
 char hexString[10];
+
+//
+// loop
+//
 void loop() {
   
-  ws_loop();
+  //while ( true ) {
+    //Serial.println( String( tip_value ) + " : " + String( ring_value ) );
+    //delay( 200 );
+  //}
+
+  #ifdef WIFI_ON
+    
+    ws_loop();
+
+  #endif
   
   //
   // Set to false to test the TI Blink code
@@ -125,17 +156,35 @@ void loop() {
       sndByte( val );
       if ( ! active ) {
         Serial2.print( "PC: " );
-        addLog( "<div class='pc'>PC: " );
+
+        #ifdef WIFI_ON
+          
+          addLog( "<div class='pc'>PC: " );
+
+        #endif
+
       }
       sprintf( hexString, "%02x", val );
       Serial2.print( String( hexString ) + " " );
-      addLog( String( hexString ) + " " );
+      
+      #ifdef WIFI_ON
+        
+        addLog( String( hexString ) + " " );
+
+      #endif
+
       active = true;
       rcving = true;
     }
     if ( active && rcving ) {
       Serial2.println();
-      addLog( "</div>" );
+
+      #ifdef WIFI_ON
+        
+        addLog( "</div>" );
+        
+      #endif
+
       active = false;
       rcving = false;
     }
@@ -150,12 +199,24 @@ void loop() {
       if ( ! active ) {
         //Serial.print( "TI: " );
         Serial2.print( "TI: " );
-        addLog( "<div class='ti'>TI: " );
+        
+        #ifdef WIFI_ON
+          
+          addLog( "<div class='ti'>TI: " );
+
+        #endif
+
       }
       sprintf( hexString, "%02x", byteFromCalc );
       //Serial.print( String( byteFromCalc, HEX ) + " " );
       Serial2.print( String( hexString ) + " " );
-      addLog( String( hexString ) + " " );
+
+      #ifdef WIFI_ON
+        
+        addLog( String( hexString ) + " " );
+
+      #endif
+
       activeStart = millis();
       active = true;
       snding = true;
@@ -164,7 +225,13 @@ void loop() {
       if ( millis() - activeStart > 50 ) {
         //Serial.println();
         Serial2.println();
-        addLog( "</div>" );
+
+        #ifdef WIFI_ON
+          
+          addLog( "</div>" );
+
+        #endif
+
         active = false;
         snding = false;
       }
@@ -176,7 +243,13 @@ void loop() {
     } else {
       if ( ! nonActiveTaskDone ) {
         if ( millis() - nonActiveStart > 200 ) {
-          addLog( "<br>" );
+          
+          #ifdef WIFI_ON
+            
+            addLog( "<br>" );
+
+          #endif
+
           nonActiveTaskDone = true;
         }
       }

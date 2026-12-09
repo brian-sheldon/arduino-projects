@@ -1,51 +1,26 @@
 
-String getHTML() {
-  String html = "<!DOCTYPE html>";
-  html += "<html>";
-  html += "  <head>";
-  html += "    <style>";
-  html += "      .log {";
-  html += "        font-family: \"Courier New\", Courier, monospace;";
-  html += "        font-weight: bold;";
-  html += "      }";
-  html += "      .pc {";
-  html += "        background-color: #CCFFCC;";
-  html += "      }";
-  html += "      .ti {";
-  html += "        background-color: #FFCCCC;";
-  html += "      }";
-  html += "    </style>";
-  html += "    <script>";
-  html += "      function sendCommand( url ) {";
-  html += "        fetch( url );";
-  html += "      }";
-  html += "  </script>";
-  html += "  </head>";
-  html += "  <body>";
-  html += "    <h1>TI-83 Link Cable Log</h1>";
-  html += "    <div>";
-  html += "      <button onclick=\"sendCommand('/clearLog')\">Clear Log</button>";
-  html += "    </div>";
-  html += "    <br>";
-  html += "    <div class=\"log\">";
-  html +=        logBuffer;
-  html += "    <br>";
-  /*
-  char hexString[10];
-  for ( int i = 0; i < logIndex; i++ ) {
-    sprintf( hexString, "%02x", logBuffer[ i ] );
-    html += hexString;
-    if ( ( i % 16 ) == 0 ) {
-      html += "<br>";
-    }
-  }
-  */
-  html += "    <br>Log Index: " + String( logIndex ) + " of " + String( logSize );
-  html += "    </div>";
-  html += "  </body>";
-  html += "</html>";
-  return html;
-}
+#include <WiFi.h>
+#include <WiFiMulti.h>
+#include <WebServer.h>
+
+//
+// The auth credentials are kept in a private file that in not pushed to GitHub
+//
+// A private auth.h needs to be created with the following lines.
+// The ssid and passwd must be entered.
+//
+// const char* ssid = "";
+// const char* passwd = "";
+//
+
+int views = 0;
+
+#include "log.h"
+#include "auth.h"
+#include "page.h"
+
+WiFiMulti wifiMulti;
+WebServer server( 80 );
 
 void handleRoot() {
   server.send( 200, "text/html", getHTML() );

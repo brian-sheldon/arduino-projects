@@ -1,9 +1,24 @@
 
+#ifdef ESP32
+  const int logSize = 50000;
+#else
+  const int logSize = 100000;
+#endif
 
-const int logSize = 100000;
 char logBuffer[ logSize ];
 int logIndex = 1;
 //logBuffer[ logIndex++ ] = '\0';
+
+int logZero() {
+  int pos = -1;
+  for ( int i = 0; i < logSize; i++ ) {
+    if ( logBuffer[i] == '\0' ) {
+      pos = i;
+      break;
+    }
+  }
+  return pos;
+}
 
 void addLog( String logEntry ) {
   if ( logIndex + logEntry.length() + 1 < logSize ) {

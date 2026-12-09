@@ -57,8 +57,11 @@ void handleRingChange() {
 
 void setup() {
   
-  Serial.setRxBufferSize( 1024 );
-  Serial.setTxBufferSize( 512 );
+  #ifdef ESP32
+    Serial.setRxBufferSize( 1024 );
+    Serial.setTxBufferSize( 512 );
+  #endif
+
   Serial.begin( 9600 );
   
   delay( 1500 );
